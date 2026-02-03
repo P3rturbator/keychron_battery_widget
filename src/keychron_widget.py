@@ -5,7 +5,7 @@ from PyQt6.QtCore import QTimer, Qt, QUrl
 from PyQt6.QtWidgets import (QApplication, QSystemTrayIcon, QMenu, QMainWindow)
 from PyQt6.QtGui import QAction, QIcon, QPainter, QPixmap, QFont, QColor
 from PyQt6.QtWebEngineWidgets import QWebEngineView
-from PyQt6.QtWebEngineCore import QWebEngineProfile
+from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
 
 # Handle PyInstaller path for bundled assets
 if getattr(sys, 'frozen', False):
@@ -38,6 +38,13 @@ class ConfigWindow(QMainWindow):
         self.resize(1280, 800)
 
         self.browser = QWebEngineView()
+
+        # Configure settings for local file access and translations
+        settings = self.browser.settings()
+        settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
+        settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
+        settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
 
         # Configure for WebHID and other features
         profile = QWebEngineProfile.defaultProfile()
