@@ -24,8 +24,15 @@ This application provides a system tray widget to display the battery percentage
    python src/keychron_widget.py
    ```
 
-### Windows Compilation (EXE)
-To compile the application into a standalone Windows executable:
+### Building the Executable (Automated)
+You can use the provided `build.py` script to automatically install dependencies and build the standalone executable:
+```bash
+python build.py
+```
+The resulting executable will be located in the `dist` folder.
+
+### Manual Compilation (EXE)
+To manually compile the application into a standalone Windows executable:
 1. Install PyInstaller:
    ```bash
    pip install pyinstaller

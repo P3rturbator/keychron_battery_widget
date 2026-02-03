@@ -7,7 +7,11 @@ from PyQt6.QtGui import QAction, QIcon, QPainter, QPixmap, QFont, QColor
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebEngineCore import QWebEngineProfile
 
-path_to_main = os.path.dirname(os.path.realpath(__file__))
+# Handle PyInstaller path for bundled assets
+if getattr(sys, 'frozen', False):
+    path_to_main = sys._MEIPASS
+else:
+    path_to_main = os.path.dirname(os.path.realpath(__file__))
 
 KEYCHRON_VID = 0x3434
 # Known PIDs for mice (wireless/dongle mode usually)
