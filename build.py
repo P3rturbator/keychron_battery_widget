@@ -22,14 +22,19 @@ def main():
     separator = ";" if platform.system() == "Windows" else ":"
 
     # Define data files to bundle
-    # Note: On Windows, PyInstaller might need the full path or relative path from root
     png_data = f"src/*.png{separator}."
     launcher_data = f"src/launcher{separator}launcher"
 
+    # Use sys.executable -m PyInstaller to ensure we use the correct environment
+    # Add --hidden-import hid and --collect-all hidapi for robust bundling
     pyinstaller_cmd = [
-        "pyinstaller",
+        f"\"{sys.executable}\"",
+        "-m",
+        "PyInstaller",
         "--noconsole",
         "--onefile",
+        "--hidden-import hid",
+        "--collect-all hidapi",
         f"--add-data \"{png_data}\"",
         f"--add-data \"{launcher_data}\"",
         "src/keychron_widget.py"
