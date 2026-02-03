@@ -9,11 +9,22 @@ from PyQt6.QtWebEngineCore import QWebEngineProfile
 
 path_to_main = os.path.dirname(os.path.realpath(__file__))
 
-def get_path_to_remote_interface():
-    devices = hid.enumerate(vid=0x3434, pid=0xd028)
-    for device in devices:
-        if device.get('interface_number') == 4:
-            return device.get('path')
+KEYCHRON_VID = 0x3434
+# Known PIDs for mice (wireless/dongle mode usually)
+SUPPORTED_PIDS = [0xd028, 0xd049, 0xd046]
+# Known PIDs for mice (wired mode)
+WIRED_PIDS = [0xd048]
+
+def get_keychron_remote_interface():
+    try:
+        # We use vendor_id/product_id for compatibility with hidapi
+        devices = hid.enumerate(vendor_id=KEYCHRON_VID)
+        for device in devices:
+            # Keychron mice typically use interface 4 for remote commands/battery
+            if device.get('interface_number') == 4:
+                return device
+    except Exception as e:
+        print(f"Error during hid.enumerate: {e}")
     return None
 
 class ConfigWindow(QMainWindow):
@@ -49,6 +60,7 @@ class BatteryTrayIcon(QSystemTrayIcon):
         self.battery_level = None
         self.config_window = ConfigWindow()
 
+        # Ensure icons are loaded
         self.set_icons_scheme(appin.styleHints().colorScheme())
 
         self.menu = QMenu()
@@ -99,6 +111,9 @@ class BatteryTrayIcon(QSystemTrayIcon):
             self.icon_wired = QIcon(os.path.join(path_to_main, 'usbiconWhite.png'))
             self.charging_icon = QIcon(os.path.join(path_to_main, 'charging_boltWhite.png'))
             self.text_color = Qt.GlobalColor.white
+
+        if self.icon().isNull():
+            self.setIcon(self.base_icon)
             
         self.update_status()
 
@@ -136,33 +151,57 @@ class BatteryTrayIcon(QSystemTrayIcon):
             self.setIcon(self.base_icon)
 
     def get_keychron_battery_status(self):
+        device = None
         try:
-            path = get_path_to_remote_interface()
-            if not path:
-                raise hid.HIDException("Device not found")
+            device_info = get_keychron_remote_interface()
+            if not device_info:
+                raise Exception("Device remote interface not found")
 
-            with hid.Device(vid=0x3434, pid=0xd028, path=path) as device:
-                device.write(bytes.fromhex('b306' + '00' * 62))
-                report = device.read(128, 1000)
+            path = device_info.get('path')
 
-                hex_data = report.hex()
-                data_array = [hex_data[x:x+2] for x in range(0, len(hex_data), 2)]
+            device = hid.device()
+            device.open_path(path)
 
-                self.battery_level = int(data_array[20], 16)
+            # Battery report request for Keychron mice
+            device.write(bytes.fromhex('b306' + '00' * 62))
+            report = device.read(128, 1000)
+
+            if not report:
+                raise Exception("No report received from device")
+
+            # report is usually a list of integers with hidapi
+            # Index 20 is the battery level
+            if len(report) > 20:
+                self.battery_level = report[20]
                 if self.battery_level > 100:
                     self.setToolTip('Battery is currently charging')
                     self.setIcon(self.charging_icon)
                 else:
                     self.setToolTip(f'Battery level: {self.battery_level}%')
                     self.set_battery_icon()
-        except Exception:
-            if len(hid.enumerate(vid=0x3434, pid=0xd048)) > 0:
+            else:
+                raise Exception("Report too short")
+
+        except Exception as e:
+            # Fallback for wired connection or undetected device
+            all_devices = []
+            try:
+                all_devices = hid.enumerate(vendor_id=KEYCHRON_VID)
+            except:
+                pass
+
+            is_wired = any(d.get('product_id') in WIRED_PIDS for d in all_devices)
+
+            if is_wired:
                 self.setToolTip('Wired Connection')
                 self.setIcon(self.icon_wired)
             else:
-                self.setToolTip('Device couldn\'t be detected')
+                self.setToolTip(f'Device couldn\'t be detected')
                 self.setIcon(self.base_icon)
             self.battery_level = None
+        finally:
+            if device:
+                device.close()
 
     def update_status(self):
         try:
