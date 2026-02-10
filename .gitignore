@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.spec
+.vscode/
+.idea/
+*.png
+!src/*.png
+!widget_logo.png
